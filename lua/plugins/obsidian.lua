@@ -33,17 +33,11 @@ require("obsidian").setup({
 
     -- How new note filenames are generated from titles
     note_id_func = function(title)
-        local suffix = ""
-        if title ~= nil then
-            -- slugify the title
-            suffix = title:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
-        else
-            -- fallback: random 4-char suffix
-            for _ = 1, 4 do
-                suffix = suffix .. string.char(math.random(65, 90))
-            end
+        if title ~= nil and title ~= "" then
+            return title:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
         end
-        return suffix
+        -- fallback: timestamp so blank-title notes are still meaningful
+        return os.date "%Y-%m-%d_%H%M%S"
     end,
 
     -- Frontmatter written when a new note is created
@@ -96,8 +90,93 @@ map("<leader>od", "<cmd>ObsidianToday<CR>", "obsidian: today's note")
 map("<leader>ot", "<cmd>ObsidianTags<CR>", "obsidian: tags")
 
 -- Space o e — extract selection to a new note (visual mode only)
--- Replaces the selected text with a [[wikilink]] to the new note
-vim.keymap.set("v", "<leader>oe", "<cmd>ObsidianExtractNote<CR>", { noremap = true, silent = true, desc = "obsidian: extract to note" })
+-- Uses the first line of the selection as the note title automatically
+vim.keymap.set("v", "<leader>oe", function()
+    local start_row = vim.fn.line "v"
+    local end_row = vim.fn.line "."
+    if start_row > end_row then start_row, end_row = end_row, start_row end
+    local first_line = vim.api.nvim_buf_get_lines(0, start_row - 1, start_row, false)[1] or ""
+    first_line = first_line:match "^%s*(.-)%s*$" -- trim whitespace
+    if first_line == "" then
+        vim.cmd "ObsidianExtractNote"
+    else
+        vim.cmd("ObsidianExtractNote " .. first_line)
+    end
+end, { noremap = true, silent = true, desc = "obsidian: extract to note" })
+
+-- Helper: extract [[wikilink]] text from under the cursor
+local function get_link_under_cursor()
+    local line = vim.api.nvim_get_current_line()
+    local col = vim.api.nvim_win_get_cursor(0)[2] + 1 -- make 1-indexed
+    for s, text, e in line:gmatch "()%[%[(.-)%]%]()" do
+        if col >= s and col < e then
+            return text:match "^(.-)%|" or text -- strip alias if [[note|alias]]
+        end
+    end
+end
+
+-- Helper: find the file path for a wikilink text
+local function find_note_path(link_text)
+    local vault = vim.fn.expand "~/Nextcloud/NAS/Documents/Pete's Notes/"
+    local slug = link_text:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
+    for _, name in ipairs { link_text, slug } do
+        local hits = vim.fn.globpath(vault, "**/" .. name .. ".md", false, true)
+        if #hits > 0 then return hits[1] end
+    end
+end
+
+-- Space o p — peek at [[wikilink]] in a floating window
+-- Press q or Escape inside the popup to close it
+map("<leader>op", function()
+    local link_text = get_link_under_cursor()
+    if not link_text then
+        vim.notify("No [[wikilink]] under cursor", vim.log.levels.WARN)
+        return
+    end
+    local path = find_note_path(link_text)
+    if not path then
+        vim.notify("Note not found: " .. link_text, vim.log.levels.WARN)
+        return
+    end
+
+    local lines = vim.fn.readfile(path)
+    local width = math.floor(vim.o.columns * 0.65)
+    local height = math.min(#lines + 2, math.floor(vim.o.lines * 0.65))
+    local row = math.floor((vim.o.lines - height) / 2)
+    local col = math.floor((vim.o.columns - width) / 2)
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].filetype = "markdown"
+    vim.bo[buf].modifiable = false
+
+    local win = vim.api.nvim_open_win(buf, true, {
+        relative = "editor",
+        width = width,
+        height = height,
+        row = row,
+        col = col,
+        style = "minimal",
+        border = "rounded",
+        title = "  " .. link_text .. "  ",
+        title_pos = "center",
+    })
+    vim.wo[win].wrap = true
+
+    local close = function() vim.api.nvim_win_close(win, true) end
+    vim.keymap.set("n", "q",   close, { buffer = buf, nowait = true, silent = true })
+    vim.keymap.set("n", "<Esc>", close, { buffer = buf, nowait = true, silent = true })
+end, "obsidian: peek note")
+
+-- Space o v — open [[wikilink]] in a vertical split beside current note
+map("<leader>ov", function()
+    local link_text = get_link_under_cursor()
+    if not link_text then
+        vim.notify("No [[wikilink]] under cursor", vim.log.levels.WARN)
+        return
+    end
+    vim.cmd "ObsidianFollowLink vsplit"
+end, "obsidian: open link in split")
 
 -- gd / Enter — follow [[wikilink]] under cursor
 -- ObsidianFollowLink opens the linked note in the current window

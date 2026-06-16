@@ -339,7 +339,9 @@ All commands are under `Space o`. Press `Space o` and wait for the which-key pop
 | Key | What It Does |
 |-----|-------------|
 | `Space o i` | Insert a `[[wikilink]]` at the cursor — opens a fuzzy picker to search your vault and pick the target note |
-| `Enter` or `gd` | Follow the `[[wikilink]]` under the cursor — opens that note |
+| `Enter` or `gd` | Follow the `[[wikilink]]` under the cursor — opens that note in the current window |
+| `Space o p` | **Peek** — shows the linked note's full content in a floating popup without leaving your current note. Press `q` or `Esc` to close. |
+| `Space o v` | **Open in split** — opens the linked note in a vertical pane beside your current note so you can see and edit both at once. Use `Ctrl+h` / `Ctrl+l` to switch between panes, `:q` to close the split. |
 | `Space o b` | Show all backlinks — lists every note in the vault that links to the current note |
 
 ### Tags
@@ -484,8 +486,9 @@ NOTES (obsidian.nvim — Space o ...)
 Space o f  Search vault       Space o n  New note (same folder)
 Space o d  Today's daily      Space o i  Insert [[link]]
 Space o b  Backlinks          Space o t  Browse tags
-Enter/gd   Follow [[link]]
+Enter/gd   Follow [[link]]    Space o p  Peek note (floating)
 Space o e  Extract selection → new note  (Visual mode)
+Space o v  Open link in vertical split
 ```
 
 ---

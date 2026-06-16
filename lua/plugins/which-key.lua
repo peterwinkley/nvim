@@ -29,4 +29,6 @@ wk.add({
 { "<leader>od", desc = "daily note" },
 { "<leader>ot", desc = "tags" },
 { "<leader>oe", desc = "extract to note", mode = "v" },
+{ "<leader>op", desc = "peek note (float)" },
+{ "<leader>ov", desc = "open link in split" },
 })
