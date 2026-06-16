@@ -1,0 +1,121 @@
+-- obsidian.nvim config
+-- Vault: ~/Nextcloud/NAS/Documents/Pete's Notes/
+-- Uses fzf-lua as the finder backend (already installed)
+-- Keymaps all live under <leader>o (Space+o)
+
+require("obsidian").setup({
+    workspaces = {
+        {
+            name = "personal",
+            path = vim.fn.expand("~/Nextcloud/NAS/Documents/Pete's Notes/"),
+        },
+    },
+
+    -- Use wikilinks [[like this]] to match Obsidian's format
+    preferred_link_style = "wiki",
+
+    -- fzf-lua as the picker backend (already installed)
+    picker = {
+        name = "fzf-lua",
+    },
+
+    -- New notes land in the same folder as the current file
+    new_notes_location = "current_dir",
+
+    -- Daily notes config
+    daily_notes = {
+        folder = "journals",
+        date_format = "%Y-%m-%d",
+        alias_format = "%B %-d, %Y",
+        default_tags = { "daily" },
+        template = nil, -- set to a template filename if you use templates
+    },
+
+    -- How new note filenames are generated from titles
+    note_id_func = function(title)
+        local suffix = ""
+        if title ~= nil then
+            -- slugify the title
+            suffix = title:gsub(" ", "-"):gsub("[^A-Za-z0-9-]", ""):lower()
+        else
+            -- fallback: random 4-char suffix
+            for _ = 1, 4 do
+                suffix = suffix .. string.char(math.random(65, 90))
+            end
+        end
+        return suffix
+    end,
+
+    -- Frontmatter written when a new note is created
+    note_frontmatter_func = function(note)
+        local out = { id = note.id, aliases = note.aliases, tags = note.tags }
+        if note.metadata ~= nil and not vim.tbl_isempty(note.metadata) then
+            for k, v in pairs(note.metadata) do
+                out[k] = v
+            end
+        end
+        return out
+    end,
+
+    -- render-markdown.nvim is already installed; let obsidian.nvim know
+    ui = {
+        enable = false, -- disable obsidian.nvim's own UI since render-markdown.nvim handles it
+    },
+
+    -- Follow [[wikilinks]] with Enter in normal mode
+    follow_url_func = function(url)
+        vim.fn.jobstart({ "xdg-open", url })
+    end,
+
+    -- Disable the default <CR> follow mapping here; we set it explicitly below
+    -- so it is visible alongside the rest of the keymaps
+    mappings = {},
+})
+
+-- Keymaps — all under <leader>o (Space+o)
+local map = function(k, v, desc)
+    vim.keymap.set("n", k, v, { noremap = true, silent = true, desc = desc })
+end
+
+-- Space o f — fuzzy search / open a note in the vault
+map("<leader>of", "<cmd>ObsidianSearch<CR>", "obsidian: search notes")
+
+-- Space o n — create a new note (prompts for title)
+map("<leader>on", "<cmd>ObsidianNew<CR>", "obsidian: new note")
+
+-- Space o b — show backlinks for the current note
+map("<leader>ob", "<cmd>ObsidianBacklinks<CR>", "obsidian: backlinks")
+
+-- Space o i — insert a [[wikilink]] to another note at cursor
+map("<leader>oi", "<cmd>ObsidianLinkNew<CR>", "obsidian: insert link")
+
+-- Space o d — open / create today's daily note
+map("<leader>od", "<cmd>ObsidianToday<CR>", "obsidian: today's note")
+
+-- Space o t — list tags in vault
+map("<leader>ot", "<cmd>ObsidianTags<CR>", "obsidian: tags")
+
+-- Space o e — extract selection to a new note (visual mode only)
+-- Replaces the selected text with a [[wikilink]] to the new note
+vim.keymap.set("v", "<leader>oe", "<cmd>ObsidianExtractNote<CR>", { noremap = true, silent = true, desc = "obsidian: extract to note" })
+
+-- gd / Enter — follow [[wikilink]] under cursor
+-- ObsidianFollowLink opens the linked note in the current window
+vim.keymap.set("n", "gd", function()
+    -- fall back to built-in gd if not on a wikilink
+    local ok = pcall(vim.cmd, "ObsidianFollowLink")
+    if not ok then
+        vim.cmd("normal! gd")
+    end
+end, { noremap = true, silent = true, desc = "follow link / goto definition" })
+
+vim.keymap.set("n", "<CR>", function()
+    -- Only hijack Enter when inside the vault
+    local vault = vim.fn.expand("~/Nextcloud/NAS/Documents/Pete's Notes/")
+    local bufpath = vim.fn.expand("%:p")
+    if vim.startswith(bufpath, vault) then
+        vim.cmd("ObsidianFollowLink")
+    else
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true), "n", false)
+    end
+end, { noremap = true, silent = true, desc = "follow obsidian link (vault only)" })

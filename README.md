@@ -1,118 +1,101 @@
-## Bread's guide to **Neovim** configuration
+# Pete's Neovim Config
 
-#### Build off of mine, or start your own!
+> [!NOTE]
+> This config is built on top of **[BreadOnPenguins/nvim](https://github.com/BreadOnPenguins/nvim)** — all credit for the original structure, plugin choices, and design goes to them. This fork adds an [obsidian.nvim](https://github.com/epwalsh/obsidian.nvim) note-linking layer on top for use alongside an Obsidian vault.
 
-<br>
+---
 
-> Before starting, ensure you have:
-> - **neovim** (duh)
-> - a [patched font](https://www.nerdfonts.com/) and a terminal that supports glyphs
+## Prerequisites
 
-<br> 
+Install these before cloning the config:
 
-### Quickstart with my config:
-```
-cd ~/.config/ && git clone https://github.com/BreadOnPenguins/nvim
-```
-- On first boot, run `:PlugInstall` to ensure all plugins are installed and updated with [vim-plug](https://github.com/junegunn/vim-plug)
-- Key maps are in `lua/config/mappings.lua`
-    * **Leader is bound to space**, you can press space by itself for which-key to pop up with bindings info
-- Neovim options are set in `lua/config/options.lua` with some comments for info
-- All plugin configuration is located in the `lua/plugins/` folder
-    * To add or remove plugins, modify the `Plug()` section in `init.lua` appropriately, and ensure to modify `require()` as needed for configuration.
-    * Then run `:PlugInstall` to install or `:PlugClean` to uninstall
+| Requirement | Why | Install |
+|-------------|-----|---------|
+| **Neovim ≥ 0.9** | Required by several plugins | `sudo apt install neovim` or [build from source](https://github.com/neovim/neovim/releases) |
+| **A Nerd Font** | Icons in the file tree, statusline, and tabs | Download from [nerdfonts.com](https://www.nerdfonts.com/) and set it in your terminal |
+| **git** | Plugin manager bootstrapping + gitsigns | `sudo apt install git` |
+| **curl** | vim-plug auto-installs itself via curl | `sudo apt install curl` |
+| **ripgrep** | Full-text grep search via fzf-lua (`Space g`) | `sudo apt install ripgrep` |
+| **fzf** | Fuzzy finder backend | `sudo apt install fzf` |
 
-<br>
+### Optional (for linting)
 
-### Starting your own config:
+Install whichever linters match the languages you work with. Linting runs automatically on save.
 
-Yes, there are a lot of choices! But don't worry, you can easily change your mind later.
+| Language | Linter | Install |
+|----------|--------|---------|
+| Lua | `luacheck` | `sudo apt install luarocks && sudo luarocks install luacheck` |
+| Python | `flake8` | `pip install flake8` |
+| Shell | `shellcheck` | `sudo apt install shellcheck` |
+| C/C++ | `clang` | `sudo apt install clang` |
+| Rust | `clippy` | Included with `rustup` |
+| CSS | `stylelint` | `npm install -g stylelint stylelint-config-standard` |
+| HTML | `htmlhint` | `npm install -g htmlhint` |
 
-**1. Do you want:**
-* Minimal?
-* Power User?
-* Full IDE?
+### For the Obsidian note-linking features
 
-An example directory structure and plugin configuration for each of those is included below.
+- An existing **Obsidian vault** (a directory of `.md` files — doesn't need Obsidian installed on the machine)
+- Update the vault path in `lua/plugins/obsidian.lua` if yours differs from the default (`~/Nextcloud/NAS/Documents/Pete's Notes/`)
 
-**2. Choose directory structure**
-- If you prefer vimscript, use an `init.vim`
-- Otherwise, use an `init.lua`
-- If you intend to have a lot of plugins or want a neater structure, split into separate files
-    * You can always expand to more files later
+---
 
-**3. Pick plugin manager**
-- [vim-plug](https://github.com/junegunn/vim-plug) is a minimal option
-- [lazy.nvim](https://github.com/folke/lazy.nvim) is more feature-rich
-- or [several other choices](https://github.com/rockerBOO/awesome-neovim?tab=readme-ov-file#plugin-manager)
+## Setup
 
-**4. Pick plugins** 
-- [Awesome neovim plugins list](https://github.com/rockerBOO/awesome-neovim)
-- See below for a rough guide on types of plugins
+```bash
+# Back up any existing config first
+mv ~/.config/nvim ~/.config/nvim.bak
 
-**5. Set mappings, options, and plugin config**
-- Use `:help options` or browse [here](https://neovim.io/doc/user/options.html)
-- You don't *always* need to configure plugins: most have sensible defaults, and you can set as few or as many opts as you wish.
-<br><br>
-### the Minimalist (better text editor)
-```
-~/.config/nvim/
-└── init.vim
+# Clone this repo
+git clone https://github.com/peterwinkley/nvim.git ~/.config/nvim
 ```
 
-Plugins might include:
-- File tree
-- Fuzzy finder
-- Comment quick toggle
-- Surround editing
-- Better syntax highlighting
-- Probably a color scheme and status line
-<br><br>
-### the Power User
+Open Neovim — vim-plug will auto-install itself on first launch. Then:
+
 ```
-~/.config/nvim/
-├── init.lua
-└── lua
-    ├── core
-    │   ├── keymaps.lua
-    │   └── options.lua
-    └── plugins
-        └── plugin.lua
-        └── configs.lua
+:PlugInstall
 ```
 
-Plugins might include:
-- Everything above, AND
-- LSP & autocompletion
-- Snippets
-- Git integration
-- Faster motions, window management
-- Terminal integration
-- Project and session management
-- Tabline and cursorline
-<br><br>
-### full IDE (do you even need this guide?)
-```
-~/.config/nvim/
-├── init.lua
-├── lazy-lock.json
-└── lua
-    ├── core
-    │   ├── keymaps.lua
-    │   ├── options.lua
-    │   └── plugins.lua
-    ├── plugins
-    │   └── lots.lua
-    │   └── of.lua
-    │   └── plugin.lua
-    │   └── configs.lua
-    └── UltiSnips
-        └── tex.snippets
-```
+Wait for all plugins to install, then restart Neovim. That's it.
 
-Plugins might include:
-- Everything above, AND
-- Debugging
-- Code runners
-- Remote development
-- Refactoring
+---
+
+## Key Things to Know
+
+- **Leader key is `Space`** — press it alone and wait for the which-key popup listing all bindings
+- **Plugins** are configured in `lua/plugins/`, one file per plugin
+- **Keymaps** are in `lua/config/mappings.lua`
+- **Options** (line numbers, clipboard, etc.) are in `lua/config/options.lua`
+- To add or remove a plugin: edit the `Plug()` block in `init.lua`, add/remove the matching `require()`, then run `:PlugInstall` or `:PlugClean`
+
+---
+
+## Obsidian Note Linking
+
+This config integrates with your Obsidian vault so you can author and link notes without leaving Neovim. Links use Obsidian's `[[wikilink]]` format — notes created here open correctly in Obsidian and vice versa.
+
+All bindings are under `Space o`:
+
+| Binding | Action |
+|---------|--------|
+| `Space o f` | Fuzzy search / open any note in vault |
+| `Space o n` | Create new note in the same folder as current file |
+| `Space o e` | Extract selected text → new note, inserts `[[link]]` in place (Visual mode) |
+| `Space o i` | Insert a `[[wikilink]]` at cursor |
+| `Space o b` | Show backlinks for current note |
+| `Space o d` | Open / create today's daily note |
+| `Space o t` | Browse tags across vault |
+| `Enter` / `gd` | Follow `[[wikilink]]` under cursor |
+
+See [nvim-cheatsheet.md](nvim-cheatsheet.md) for a full reference of all keybindings.
+
+---
+
+## Cheat Sheet
+
+A full beginner-friendly cheat sheet covering every feature and keybinding is in [`nvim-cheatsheet.md`](nvim-cheatsheet.md).
+
+---
+
+## Original Config
+
+This is a fork of **[BreadOnPenguins/nvim](https://github.com/BreadOnPenguins/nvim)**. If you want a clean starting point without the Obsidian additions, start there.

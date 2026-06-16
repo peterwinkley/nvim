@@ -39,6 +39,8 @@ Plug('ron-rs/ron.vim') --ron syntax highlighting
 Plug('MeanderingProgrammer/render-markdown.nvim') --render md inline
 Plug('emmanueltouzery/decisive.nvim') --view csv files
 Plug('folke/twilight.nvim') --surrounding dim
+Plug('nvim-lua/plenary.nvim') --obsidian.nvim dep
+Plug('epwalsh/obsidian.nvim', { ['tag'] = '*' }) --obsidian vault integration
 
 vim.call('plug#end')
 
@@ -60,6 +62,7 @@ require("plugins.gitsigns")
 require("plugins.lualine")
 require("plugins.nvim-lint")
 -- require("plugins.nvim-tree")
+require("plugins.obsidian")
 require("plugins.render-markdown")
 -- require("plugins.treesitter")
 -- require("plugins.twilight")

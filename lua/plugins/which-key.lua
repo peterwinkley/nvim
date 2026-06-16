@@ -20,4 +20,13 @@ wk.add({
 { "<leader>H", desc = "htop terminal" },
 { "<leader>T", desc = "git status" },
 { "<leader>F", desc = "fzf opts" },
+-- obsidian.nvim
+{ "<leader>o",  group = "obsidian" },
+{ "<leader>of", desc = "search notes" },
+{ "<leader>on", desc = "new note" },
+{ "<leader>ob", desc = "backlinks" },
+{ "<leader>oi", desc = "insert link" },
+{ "<leader>od", desc = "daily note" },
+{ "<leader>ot", desc = "tags" },
+{ "<leader>oe", desc = "extract to note", mode = "v" },
 })
